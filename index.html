@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Event Registration</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      padding: 20px;
+      background: #f5f5f5;
+    }
+    form {
+      max-width: 500px;
+      margin: auto;
+      padding: 20px;
+      background: #fff;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    input, select {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: 2px solid #ccc;
+      border-radius: 5px;
+      font-size: 16px;
+      box-sizing: border-box;
+      transition: border-color 0.3s;
+    }
+    input.valid { border-color: green; }
+    input.invalid { border-color: red; }
+    button {
+      padding: 10px 20px;
+      font-size: 16px;
+      margin: 10px 5px 0 0;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+    #progress {
+      margin: 10px 0;
+      font-weight: bold;
+    }
+    #loader {
+      display: inline-block;
+      width: 20px;
+      height: 20px;
+      border: 3px solid #ccc;
+      border-top-color: #333;
+      border-radius: 50%;
+      animation: spin 1s linear infinite;
+      vertical-align: middle;
+      margin-left: 10px;
+      display: none;
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    #thankyou {
+      text-align: center;
+      font-size: 18px;
+      font-weight: bold;
+      color: green;
+      margin-top: 15px;
+    }
+  </style>
+</head>
+<body>
+
+  <form id="eventForm">
+    <h2>Event Registration</h2>
+
+    <input type="text" id="name" placeholder="Full Name" />
+    <input type="email" id="email" placeholder="Email" />
+    <input type="text" id="phone" placeholder="Phone" />
+    
+    <select id="eventType">
+      <option value="">Select Event Type</option>
+      <option value="Workshop">Workshop</option>
+      <option value="Seminar">Seminar</option>
+      <option value="Conference">Conference</option>
+    </select>
+
+    <input type="number" id="tickets" placeholder="Number of Tickets" min="1" />
+
+    <label>
+      <input type="checkbox" id="terms" /> I agree to terms
+    </label>
+
+    <div id="progress">0 of 5 fields valid</div>
+    <div id="loader"></div>
+
+    <button type="submit" id="submitBtn" disabled>Submit</button>
+    <button type="button" id="clearBtn">Clear Form</button>
+
+    <div id="thankyou"></div>
+  </form>
+
+  <script>
+    const form = document.getElementById('eventForm');
+    const nameInput = document.getElementById('name');
+    const emailInput = document.getElementById('email');
+    const phoneInput = document.getElementById('phone');
+    const eventType = document.getElementById('eventType');
+    const tickets = document.getElementById('tickets');
+    const terms = document.getElementById('terms');
+    const submitBtn = document.getElementById('submitBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const progress = document.getElementById('progress');
+    const loader = document.getElementById('loader');
+    const thankyou = document.getElementById('thankyou');
+
+    let validFields = {
+      name: false,
+      email: false,
+      phone: false,
+      event: false,
+      tickets: false,
+      terms: false
+    };
+
+    function updateProgress() {
+      const total = 5; // name, email, phone, event, tickets
+      const validCount = Object.values(validFields).filter(v => v).length - (terms.checked ? 0 : 1);
+      progress.textContent = `${validCount} of ${total} fields valid`;
+      submitBtn.disabled = !Object.values(validFields).every(v => v);
+    }
+
+    function validateName() {
+      if(nameInput.value.trim().length >= 3) {
+        nameInput.classList.add('valid'); nameInput.classList.remove('invalid');
+        validFields.name = true;
+      } else {
+        nameInput.classList.add('invalid'); nameInput.classList.remove('valid');
+        validFields.name = false;
+      }
+      updateProgress();
+    }
+
+    function validateEmail() {
+      loader.style.display = 'inline-block';
+      validFields.email = false;
+      updateProgress();
+
+      setTimeout(() => { // fake API delay
+        const regex = /^\S+@\S+\.\S+$/;
+        if(regex.test(emailInput.value.trim())) {
+          emailInput.classList.add('valid'); emailInput.classList.remove('invalid');
+          validFields.email = true;
+        } else {
+          emailInput.classList.add('invalid'); emailInput.classList.remove('valid');
+          validFields.email = false;
+        }
+        loader.style.display = 'none';
+        updateProgress();
+      }, 1000);
+    }
+
+    function validatePhone() {
+      const regex = /^\d{10}$/;
+      if(regex.test(phoneInput.value.trim())) {
+        phoneInput.classList.add('valid'); phoneInput.classList.remove('invalid');
+        validFields.phone = true;
+      } else {
+        phoneInput.classList.add('invalid'); phoneInput.classList.remove('valid');
+        validFields.phone = false;
+      }
+      updateProgress();
+    }
+
+    function validateEvent() {
+      if(eventType.value !== "") {
+        eventType.classList.add('valid'); eventType.classList.remove('invalid');
+        validFields.event = true;
+      } else {
+        eventType.classList.add('invalid'); eventType.classList.remove('valid');
+        validFields.event = false;
+      }
+      updateProgress();
+    }
+
+    function validateTickets() {
+      if(tickets.value && Number(tickets.value) > 0) {
+        tickets.classList.add('valid'); tickets.classList.remove('invalid');
+        validFields.tickets = true;
+      } else {
+        tickets.classList.add('invalid'); tickets.classList.remove('valid');
+        validFields.tickets = false;
+      }
+      updateProgress();
+    }
+
+    function validateTerms() {
+      validFields.terms = terms.checked;
+      updateProgress();
+    }
+
+    nameInput.addEventListener('input', validateName);
+    emailInput.addEventListener('input', validateEmail);
+    phoneInput.addEventListener('input', validatePhone);
+    eventType.addEventListener('change', validateEvent);
+    tickets.addEventListener('input', validateTickets);
+    terms.addEventListener('change', validateTerms);
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+      thankyou.textContent = `Thank you, ${nameInput.value.trim()}! Your registration is complete.`;
+      form.reset();
+      document.querySelectorAll('input, select').forEach(el => el.classList.remove('valid','invalid'));
+      validFields = {name:false,email:false,phone:false,event:false,tickets:false,terms:false};
+      updateProgress();
+    });
+
+    clearBtn.addEventListener('click', () => {
+      form.reset();
+      document.querySelectorAll('input, select').forEach(el => el.classList.remove('valid','invalid'));
+      validFields = {name:false,email:false,phone:false,event:false,tickets:false,terms:false};
+      updateProgress();
+      thankyou.textContent = '';
+    });
+
+    updateProgress(); // initial call
+  </script>
+
+</body>
+</html>
